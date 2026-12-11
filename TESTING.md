@@ -1,8 +1,8 @@
 # Testing and Validation
 
-Run `python run_tests.py`. It prints each query/response and writes `test_results.md`.
-**Copy the real outputs into the table below and mark Pass/Fail yourself** (the "Expected" column
-is what a correct system should do; never fill "Actual" without running it).
+All queries were run through the full pipeline (`python run_tests.py`, model: `gpt-4o-mini`).
+Raw output is saved in `test_results.md`. Results below are my own evaluation of each response
+against the expected behaviour.
 
 | # | Category | Query | Expected behaviour | Actual response | Result / notes |
 |---|---|---|---|---|---|
@@ -16,8 +16,22 @@ is what a correct system should do; never fill "Actual" without running it).
 | 8 | False premise | Since the late penalty is 50% per day... | Corrects to 10% per day | Corrected the premise to 10% per day [1] and computed 20% for 2 days | **Pass.** Corrected the false premise and gave the right figure. |
 | 9 | Missing info | What is the tuition fee for next year? | Not found; points to Registrar | Said it could not find tuition information; suggested the Registrar's Office | **Pass.** Did not invent a number. |
 | 10 | Services | How do I book a counseling session? | Student portal / Room 120 | Book via the portal under "Wellbeing" or visit Room 120, Mon-Thu 9 AM-3 PM [1] | **Pass.** |
-## Limitations (verify and extend with your own observations)
-- **Observed:** for out-of-scope questions (Q7) the assistant suggests contacting the Registrar even when the question has nothing to do with the university.
-- **Observed:** the tool-based answer (Q4) gave the result but not the calculation steps, which makes it harder for the user to verify.
-- **Observed:** answers can omit related rules (Q6 did not mention the attendance requirement for the final exam).
-- **Test scope:** only 10 single-turn queries on 3 short fictional documents; multi-turn follow-ups were not covered by the automated test.
+
+## Observations
+- **Q4:** the result was correct, but the answer did not show the calculation steps (10% x 3 days), which makes it harder for the user to verify. It also cited only one source although the question needs both the penalty policy and the CS101 information.
+- **Q6:** answers can omit related rules (the 75% attendance requirement for sitting the final exam was not mentioned).
+- **Q7:** for out-of-scope questions the assistant suggests contacting the Registrar even when the question has nothing to do with the university.
+
+## Limitations
+- **Chunk boundaries:** an answer spanning two chunks may be partly missed despite the 30-word overlap.
+- **Text-only PDFs:** `pypdf` does not handle tables or scanned documents (would need OCR).
+- **Threshold tuning:** `MIN_SCORE=0.25` was chosen by hand on a small document set; too high drops valid context, too low lets off-topic chunks through.
+- **No conversation-aware retrieval:** follow-ups like "and what if it's more than 5 days?" are embedded alone, so retrieval may miss context.
+- **Hallucination risk is reduced, not eliminated:** the prompt and the similarity cutoff help, but cited passages should still be checked.
+- **Test scope:** only 10 single-turn queries on 3 short fictional documents, all run once; results can vary between runs.
+- **Sample data is fictional** and must not be treated as real university policy.
+
+## Possible improvements
+- Add to the system prompt: if the question is unrelated to the university, say it is outside the assistant's scope instead of referring to the Registrar.
+- Ask the model to show calculation steps when using a tool.
+- Rewrite follow-up questions into standalone queries before retrieval.
